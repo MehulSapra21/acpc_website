@@ -308,6 +308,11 @@ export default function AdminPage() {
           </div>
         </section>
 
+        {/* SECTION 3: LEETCODE POTD MANAGEMENT */}
+        <div className="border-t border-gray-800 pt-12">
+          <AdminPotdManager />
+        </div>
+
       </main>
     </div>
   );
