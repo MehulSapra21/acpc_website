@@ -1,19 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Terminal, Code, ExternalLink } from "lucide-react";
-import Link from "next/link";
+import { Code, ExternalLink } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import Navbar from "@/components/Navbar";
 
 export default function LeetcodePage() {
-  const [isAdmin, setIsAdmin] = useState(false);
   const [questions, setQuestions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (sessionStorage.getItem("acpc_role") === "admin") {
-      setIsAdmin(true);
-    }
     fetchQuestions();
   }, []);
 
@@ -21,39 +17,19 @@ export default function LeetcodePage() {
     const { data, error } = await supabase
       .from("leetcode_potd")
       .select("*")
-      .order("created_at", { ascending: false });
-    
+      .neq("is_visible", false)
+      .order("created_at", { ascending: false })
+      .limit(5);
+
     if (error) console.error("Error fetching questions:", error);
-    
+
     setQuestions(data || []);
     setLoading(false);
   };
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-[#ededed] font-sans selection:bg-blue-500/30 pb-20">
-      
-      <nav className="border-b border-gray-800/50 backdrop-blur-md sticky top-0 z-50 bg-[#0a0a0a]/80">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center relative">
-          <Link href="/" className="font-bold text-xl tracking-tighter flex items-center gap-2 z-10">
-            <Terminal className="text-blue-500" size={24} />
-            <span>ACPC.</span>
-          </Link>
-          
-          <div className="absolute left-1/2 transform -translate-x-1/2 hidden md:flex gap-8 text-sm text-gray-400">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <Link href="/#timeline" className="hover:text-white transition-colors">Timeline</Link>
-            <Link href="/gallery" className="hover:text-white transition-colors">Crew & Gallery</Link>
-            <Link href="/leetcode" className="text-white transition-colors">POTD</Link>
-            {isAdmin && (
-              <Link href="/admin" className="hover:text-red-400 transition-colors text-red-500">Admin Panel</Link>
-            )}
-          </div>
-
-          <div className="hidden md:flex z-10">
-            <Link href="/recruitment" className="hover:text-blue-400 transition-colors text-blue-500 font-medium">Join Us</Link>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
       <main className="max-w-4xl mx-auto px-6 mt-16">
         <div className="text-center mb-12">
@@ -61,7 +37,9 @@ export default function LeetcodePage() {
             <Code size={16} /> Problem of the Day
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-4">Daily Grind</h1>
-          <p className="text-gray-400">Consistent execution builds algorithmic dominance. Solve the daily challenge.</p>
+          <p className="text-gray-400">
+            Consistent execution builds algorithmic dominance. Showing the 5 most recent challenges.
+          </p>
         </div>
 
         {loading ? (
@@ -73,29 +51,46 @@ export default function LeetcodePage() {
                 No challenges posted yet. Check back soon.
               </div>
             ) : (
-              questions.map((q) => (
-                <div key={q.id} className="bg-black border border-gray-800 rounded-xl p-6 hover:border-gray-700 transition-colors flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              questions.map((q, index) => (
+                <div
+                  key={q.id}
+                  className={`bg-black border rounded-xl p-6 transition-colors flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${
+                    index === 0
+                      ? "border-blue-500/60 shadow-[0_0_25px_rgba(59,130,246,0.1)]"
+                      : "border-gray-800 hover:border-gray-700"
+                  }`}
+                >
                   <div>
+                    {index === 0 && (
+                      <span className="inline-block text-[11px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 mb-2">
+                        Latest POTD
+                      </span>
+                    )}
                     <h3 className="text-lg font-semibold mb-1">
-                      #{q.question_id} - {q.problem_title}
+                      {q.question_id ? `#${q.question_id} - ` : ""}
+                      {q.problem_title}
                     </h3>
                     <div className="flex gap-3 items-center mt-2">
-                      <span className={`text-xs px-2 py-1 rounded-md ${
-                        q.difficulty === 'Easy' ? 'bg-green-500/20 text-green-400' :
-                        q.difficulty === 'Medium' ? 'bg-yellow-500/20 text-yellow-400' :
-                        'bg-red-500/20 text-red-400'
-                      }`}>
+                      <span
+                        className={`text-xs px-2 py-1 rounded-md ${
+                          q.difficulty === "Easy"
+                            ? "bg-green-500/20 text-green-400"
+                            : q.difficulty === "Medium"
+                            ? "bg-yellow-500/20 text-yellow-400"
+                            : "bg-red-500/20 text-red-400"
+                        }`}
+                      >
                         {q.difficulty}
                       </span>
                       <span className="text-xs text-gray-500">{q.date_posted}</span>
                     </div>
                   </div>
-                  
+
                   {q.problem_url && (
-                    <a 
-                      href={q.problem_url} 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
+                    <a
+                      href={q.problem_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 text-sm whitespace-nowrap mt-4 md:mt-0"
                     >
                       Solve on LeetCode <ExternalLink size={16} />

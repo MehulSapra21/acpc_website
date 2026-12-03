@@ -6,6 +6,7 @@ import { ShieldAlert, Plus, Trash2, Home, Link as LinkIcon, Pencil, X, Crop } fr
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Cropper from 'react-easy-crop';
+import AdminPotdManager from "@/components/AdminPotdManager";
 
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
