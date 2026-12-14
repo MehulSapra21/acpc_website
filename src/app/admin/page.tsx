@@ -5,13 +5,13 @@ import { motion } from "framer-motion";
 import { ShieldAlert, Plus, Trash2, Home, Link as LinkIcon, Pencil, X, Crop } from "lucide-react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import Cropper from 'react-easy-crop';
+import Cropper from "react-easy-crop";
 import AdminPotdManager from "@/components/AdminPotdManager";
 
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
-  
+
   // ==========================================
   // TIMELINE STATE
   // ==========================================
@@ -20,6 +20,7 @@ export default function AdminPage() {
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [externalLink, setExternalLink] = useState("");
+  const [albumLink, setAlbumLink] = useState("");
   const [isPast, setIsPast] = useState(false);
 
   // ==========================================
@@ -54,10 +55,11 @@ export default function AdminPage() {
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
-      title, 
-      event_date: date, 
+      title,
+      event_date: date,
       is_past_event: isPast,
-      external_link: externalLink.trim() === "" ? null : externalLink.trim()
+      external_link: externalLink.trim() === "" ? null : externalLink.trim(),
+      album_link: albumLink.trim() === "" ? null : albumLink.trim(),
     };
 
     if (editingId) {
@@ -74,6 +76,7 @@ export default function AdminPage() {
     setTitle("");
     setDate("");
     setExternalLink("");
+    setAlbumLink("");
     setIsPast(false);
     fetchEvents();
   };
@@ -83,8 +86,9 @@ export default function AdminPage() {
     setTitle(event.title);
     setDate(event.event_date);
     setExternalLink(event.external_link || "");
+    setAlbumLink(event.album_link || "");
     setIsPast(event.is_past_event);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleDeleteEvent = async (id: string) => {
@@ -105,19 +109,19 @@ export default function AdminPage() {
   };
 
   const getFormattedImageName = (name: string) => {
-    return name.toLowerCase().replace(/\s+/g, '_');
+    return name.toLowerCase().replace(/\s+/g, "_");
   };
 
   const handleSelectMember = (memberId: string) => {
-    const member = members.find(m => m.id === memberId);
+    const member = members.find((m) => m.id === memberId);
     if (member) {
       setSelectedMember(member);
       setImageSrc(`/crew/${getFormattedImageName(member.name)}.jpeg`);
-      
+
       // Restore previous drag state
-      setCrop({ 
-        x: member.crop_x ?? 0, 
-        y: member.crop_y ?? 0 
+      setCrop({
+        x: member.crop_x ?? 0,
+        y: member.crop_y ?? 0,
       });
       setZoom(member.crop_zoom || 1);
     }
@@ -132,14 +136,14 @@ export default function AdminPage() {
 
     const { error } = await supabase
       .from("members")
-      .update({ 
+      .update({
         crop_x: crop.x, // Raw X for admin panel memory
         crop_y: crop.y, // Raw Y for admin panel memory
         crop_zoom: zoom,
         crop_area_x: croppedArea.x, // Exact percentages for gallery math
         crop_area_y: croppedArea.y,
         crop_area_width: croppedArea.width,
-        crop_area_height: croppedArea.height
+        crop_area_height: croppedArea.height,
       })
       .eq("id", selectedMember.id);
 
@@ -173,22 +177,24 @@ export default function AdminPage() {
         <div className="font-bold flex items-center gap-2 text-red-500">
           <ShieldAlert size={20} /> ACPC Command Center
         </div>
-        <Link href="/" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white"><Home size={16}/> Return Home</Link>
+        <Link href="/" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white">
+          <Home size={16} /> Return Home
+        </Link>
       </nav>
 
       <main className="max-w-4xl mx-auto px-6 py-12 space-y-24">
-        
+
         {/* SECTION 1: TIMELINE MANAGEMENT */}
         <section>
           <h1 className="text-3xl font-bold mb-8">Timeline Management</h1>
 
-          <motion.form 
+          <motion.form
             onSubmit={handleFormSubmit}
-            className={`bg-gray-900/50 border ${editingId ? 'border-blue-500' : 'border-gray-800'} p-6 rounded-xl mb-12 flex flex-col gap-4 transition-colors`}
+            className={`bg-gray-900/50 border ${editingId ? "border-blue-500" : "border-gray-800"} p-6 rounded-xl mb-12 flex flex-col gap-4 transition-colors`}
           >
             <div className="flex justify-between items-center mb-2">
-              <h2 className={`font-bold ${editingId ? 'text-blue-400' : 'text-gray-300'}`}>
-                {editingId ? 'Edit Operation' : 'Create New Operation'}
+              <h2 className={`font-bold ${editingId ? "text-blue-400" : "text-gray-300"}`}>
+                {editingId ? "Edit Operation" : "Create New Operation"}
               </h2>
               {editingId && (
                 <button type="button" onClick={resetForm} className="text-gray-400 hover:text-white flex items-center gap-1 text-sm">
@@ -197,31 +203,69 @@ export default function AdminPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
               <div className="space-y-2">
                 <label className="text-xs text-gray-400">Operation Title</label>
-                <input required type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500" placeholder="e.g., Cyber Cup 6.0" />
+                <input
+                  required
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500"
+                  placeholder="e.g., Cyber Cup 6.0"
+                />
               </div>
               <div className="space-y-2">
-                <label className="text-xs text-gray-400">External Link (Optional)</label>
-                <input type="text" value={externalLink} onChange={(e) => setExternalLink(e.target.value)} className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500" placeholder="https://..." />
+                <label className="text-xs text-gray-400">Official Website Link (Optional)</label>
+                <input
+                  type="url"
+                  value={externalLink}
+                  onChange={(e) => setExternalLink(e.target.value)}
+                  className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500"
+                  placeholder="https://..."
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs text-gray-400">Photos & Videos Link (Optional)</label>
+                <input
+                  type="text"
+                  value={albumLink}
+                  onChange={(e) => setAlbumLink(e.target.value)}
+                  className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500"
+                  placeholder="/events/zombie-apocalypse"
+                />
               </div>
             </div>
-            
+
             <div className="flex flex-col md:flex-row gap-4 items-end w-full mt-2">
               <div className="w-full md:w-48 space-y-2">
                 <label className="text-xs text-gray-400">Date</label>
-                <input required type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500" />
+                <input
+                  required
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500"
+                />
               </div>
 
               <div className="flex items-center gap-2 mb-2 flex-1">
-                <input type="checkbox" id="past" checked={isPast} onChange={(e) => setIsPast(e.target.checked)} className="accent-red-500 w-4 h-4" />
+                <input
+                  type="checkbox"
+                  id="past"
+                  checked={isPast}
+                  onChange={(e) => setIsPast(e.target.checked)}
+                  className="accent-red-500 w-4 h-4"
+                />
                 <label htmlFor="past" className="text-sm">Past Event?</label>
               </div>
 
-              <button type="submit" className={`${editingId ? 'bg-blue-600 hover:bg-blue-700' : 'bg-red-600 hover:bg-red-700'} px-6 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-colors`}>
-                {editingId ? <Pencil size={18} /> : <Plus size={18} />} 
-                {editingId ? 'Update' : 'Add'}
+              <button
+                type="submit"
+                className={`${editingId ? "bg-blue-600 hover:bg-blue-700" : "bg-red-600 hover:bg-red-700"} px-6 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-colors`}
+              >
+                {editingId ? <Pencil size={18} /> : <Plus size={18} />}
+                {editingId ? "Update" : "Add"}
               </button>
             </div>
           </motion.form>
@@ -229,19 +273,32 @@ export default function AdminPage() {
           <div className="space-y-4">
             <h2 className="text-xl font-bold mb-4 border-b border-gray-800 pb-2">Current Operations</h2>
             {events.map((event) => (
-              <div key={event.id} className={`flex justify-between items-center bg-black border ${editingId === event.id ? 'border-blue-500/50' : 'border-gray-800'} p-4 rounded-lg`}>
+              <div
+                key={event.id}
+                className={`flex justify-between items-center bg-black border ${editingId === event.id ? "border-blue-500/50" : "border-gray-800"} p-4 rounded-lg`}
+              >
                 <div>
                   <h3 className="font-semibold flex items-center gap-2">
-                    {event.title} 
-                    {event.external_link && <LinkIcon size={14} className="text-blue-500" />}
+                    {event.title}
+                    {(event.external_link || event.album_link) && <LinkIcon size={14} className="text-blue-500" />}
                   </h3>
-                  <p className="text-xs text-gray-500">{event.event_date} • {event.is_past_event ? 'Past' : 'Upcoming'}</p>
+                  <p className="text-xs text-gray-500">
+                    {event.event_date} • {event.is_past_event ? "Past" : "Upcoming"}
+                  </p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <button onClick={() => handleEditClick(event)} className="text-gray-500 hover:text-blue-400 transition-colors" title="Edit Event">
+                  <button
+                    onClick={() => handleEditClick(event)}
+                    className="text-gray-500 hover:text-blue-400 transition-colors"
+                    title="Edit Event"
+                  >
                     <Pencil size={18} />
                   </button>
-                  <button onClick={() => handleDeleteEvent(event.id)} className="text-gray-500 hover:text-red-500 transition-colors" title="Delete Event">
+                  <button
+                    onClick={() => handleDeleteEvent(event.id)}
+                    className="text-gray-500 hover:text-red-500 transition-colors"
+                    title="Delete Event"
+                  >
                     <Trash2 size={18} />
                   </button>
                 </div>
@@ -256,21 +313,23 @@ export default function AdminPage() {
 
           <div className="bg-gray-900/50 border border-gray-800 p-6 rounded-xl">
             <label className="text-sm text-gray-400 block mb-2">Select a Member to Align Photo</label>
-            <select 
+            <select
               className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500 mb-6"
               onChange={(e) => handleSelectMember(e.target.value)}
               defaultValue=""
             >
               <option value="" disabled>Select Member...</option>
-              {members.map(m => (
-                <option key={m.id} value={m.id}>{m.name} ({m.role})</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({m.role})
+                </option>
               ))}
             </select>
 
             {selectedMember && imageSrc && (
               <div className="space-y-6">
                 <p className="text-sm text-gray-400 mb-2">Drag the image to adjust position. Use the slider to zoom.</p>
-                
+
                 <div className="relative w-full h-[400px] bg-black rounded-lg overflow-hidden border border-gray-700">
                   <Cropper
                     image={imageSrc}
@@ -297,7 +356,7 @@ export default function AdminPage() {
                   />
                 </div>
 
-                <button 
+                <button
                   onClick={handleSaveCrop}
                   className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center gap-2"
                 >

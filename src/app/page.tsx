@@ -13,6 +13,7 @@ type Event = {
   event_date: string;
   is_past_event: boolean;
   external_link?: string;
+  album_link?: string;
 };
 
 export default function Home() {
@@ -27,7 +28,7 @@ export default function Home() {
       .from("events")
       .select("*")
       .order("event_date", { ascending: false });
-    
+
     if (data && !error) {
       setEvents(data);
     }
@@ -35,11 +36,10 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-[#ededed] font-sans selection:bg-blue-500/30">
-      
       <Navbar />
 
       <main className="max-w-6xl mx-auto px-6 py-24">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
@@ -52,44 +52,50 @@ export default function Home() {
             </span>
             System Online. Welcome to Amity Competitive Programming Club.
           </div>
-          
+
           <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-500">
-            Compile your future. <br/> Execute brilliance.
+            Compile your future. <br /> Execute brilliance.
           </h1>
-          
+
           <p className="text-gray-400 text-lg md:text-xl mb-10 leading-relaxed">
             We are a highly specialized group of developers, designers, and algorithmic thinkers at Amity University building cutting-edge projects and dominating hackathons.
           </p>
 
           <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <Link href="/recruitment" className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-medium transition-all flex items-center justify-center gap-2 group">
-              Apply Now 
+            <Link
+              href="/recruitment"
+              className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-medium transition-all flex items-center justify-center gap-2 group"
+            >
+              Apply Now
               <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
             </Link>
-            <Link href="#timeline" className="bg-gray-800 hover:bg-gray-700 text-white px-8 py-3 rounded-lg font-medium transition-all flex items-center justify-center gap-2">
+            <Link
+              href="#timeline"
+              className="bg-gray-800 hover:bg-gray-700 text-white px-8 py-3 rounded-lg font-medium transition-all flex items-center justify-center gap-2"
+            >
               <Calendar size={18} /> View Schedule
             </Link>
           </div>
         </motion.div>
 
         <div id="timeline" className="mt-40 pt-20 border-t border-gray-800/50">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
           >
             <h2 className="text-3xl font-bold mb-12 flex items-center gap-3">
-              <span className="w-8 h-1 bg-blue-500 rounded-full"></span> 
+              <span className="w-8 h-1 bg-blue-500 rounded-full"></span>
               Operations Timeline
             </h2>
-            
+
             <div className="relative border-l border-gray-800 ml-3 space-y-12">
               {events.length === 0 ? (
                 <p className="pl-8 text-gray-500">No operations scheduled.</p>
               ) : (
                 events.map((event, index) => (
-                  <motion.div 
+                  <motion.div
                     key={event.id}
                     initial={{ opacity: 0, x: -20 }}
                     whileInView={{ opacity: 1, x: 0 }}
@@ -97,38 +103,54 @@ export default function Home() {
                     transition={{ delay: index * 0.2, duration: 0.5 }}
                     className="relative pl-8"
                   >
-                    <div className={`absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-4 border-[#0a0a0a] ${!event.is_past_event ? 'bg-blue-500' : 'bg-gray-600'}`}></div>
+                    <div
+                      className={`absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-4 border-[#0a0a0a] ${
+                        !event.is_past_event ? "bg-blue-500" : "bg-gray-600"
+                      }`}
+                    ></div>
                     <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 hover:border-gray-700 transition-colors">
                       <div className="flex justify-between items-start mb-2">
                         <h3 className="text-xl font-semibold">{event.title}</h3>
-                        <span className={`text-xs px-2 py-1 rounded-md ${!event.is_past_event ? 'bg-blue-500/20 text-blue-400' : 'bg-gray-800 text-gray-400'}`}>
-                          {!event.is_past_event ? 'Upcoming' : 'Past'}
+                        <span
+                          className={`text-xs px-2 py-1 rounded-md ${
+                            !event.is_past_event
+                              ? "bg-blue-500/20 text-blue-400"
+                              : "bg-gray-800 text-gray-400"
+                          }`}
+                        >
+                          {!event.is_past_event ? "Upcoming" : "Past"}
                         </span>
                       </div>
-                      <p className={`text-gray-500 text-sm flex items-center gap-2 ${event.external_link ? 'mb-5' : ''}`}>
+                      <p
+                        className={`text-gray-500 text-sm flex items-center gap-2 ${
+                          event.external_link || event.album_link ? "mb-5" : ""
+                        }`}
+                      >
                         <Calendar size={14} /> {event.event_date}
                       </p>
-                      
-                      {/* Conditional Visit Button */}
-                      {/* Conditional Visit / Event Album Button */}
-                      {event.external_link && (
-                        event.external_link.startsWith("/") ? (
-                          <Link
-                            href={event.external_link}
-                            className="inline-flex items-center gap-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors"
-                          >
-                            View Photos & Videos <ChevronRight size={16} />
-                          </Link>
-                        ) : (
-                          <a 
-                            href={event.external_link} 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
-                            className="inline-flex items-center gap-2 text-sm font-medium text-white bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors border border-gray-700"
-                          >
-                            Visit Official Site <ExternalLink size={14} />
-                          </a>
-                        )
+
+                      {/* Action Buttons */}
+                      {(event.album_link || event.external_link) && (
+                        <div className="flex flex-wrap gap-3">
+                          {event.album_link && (
+                            <Link
+                              href={event.album_link}
+                              className="inline-flex items-center gap-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors"
+                            >
+                              View Photos & Videos <ChevronRight size={16} />
+                            </Link>
+                          )}
+                          {event.external_link && (
+                            <a
+                              href={event.external_link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-2 text-sm font-medium text-white bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors border border-gray-700"
+                            >
+                              Visit Official Site <ExternalLink size={14} />
+                            </a>
+                          )}
+                        </div>
                       )}
                     </div>
                   </motion.div>
