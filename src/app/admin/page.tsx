@@ -204,7 +204,7 @@ export default function AdminPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-xs text-gray-400">External Link (Optional)</label>
-                <input type="url" value={externalLink} onChange={(e) => setExternalLink(e.target.value)} className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500" placeholder="https://..." />
+                <input type="text" value={externalLink} onChange={(e) => setExternalLink(e.target.value)} className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-red-500" placeholder="https://..." />
               </div>
             </div>
             

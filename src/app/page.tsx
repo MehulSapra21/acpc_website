@@ -110,15 +110,25 @@ export default function Home() {
                       </p>
                       
                       {/* Conditional Visit Button */}
+                      {/* Conditional Visit / Event Album Button */}
                       {event.external_link && (
-                        <a 
-                          href={event.external_link} 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          className="inline-flex items-center gap-2 text-sm font-medium text-white bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors border border-gray-700"
-                        >
-                          Visit Official Site <ExternalLink size={14} />
-                        </a>
+                        event.external_link.startsWith("/") ? (
+                          <Link
+                            href={event.external_link}
+                            className="inline-flex items-center gap-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors"
+                          >
+                            View Photos & Videos <ChevronRight size={16} />
+                          </Link>
+                        ) : (
+                          <a 
+                            href={event.external_link} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="inline-flex items-center gap-2 text-sm font-medium text-white bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors border border-gray-700"
+                          >
+                            Visit Official Site <ExternalLink size={14} />
+                          </a>
+                        )
                       )}
                     </div>
                   </motion.div>

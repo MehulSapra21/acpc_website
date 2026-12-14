@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Terminal } from "lucide-react";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import Navbar from "@/components/Navbar";
 
 type Member = {
   id: string;
@@ -21,17 +20,11 @@ type Member = {
 };
 
 export default function GalleryPage() {
-  const [isAdmin, setIsAdmin] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (sessionStorage.getItem("acpc_role") === "admin") {
-      setIsAdmin(true);
-    }
-    
     fetchMembers();
-    
     const refreshData = () => fetchMembers();
     window.addEventListener("focus", refreshData);
     
@@ -56,9 +49,7 @@ export default function GalleryPage() {
     return <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">Loading Crew Data...</div>;
   }
 
-  // --- Filter Core Executives ---
   const executives = members.filter((m) => m.team === "Core");
-  
   const president = executives.find((m) => m.role.includes("President") && !m.role.includes("Vice"));
   const vpMale = executives.find((m) => m.role.includes("Vice President (Male)"));
   const vpFemale = executives.find((m) => m.role.includes("Vice President (Female)"));
@@ -70,7 +61,6 @@ export default function GalleryPage() {
 
   const otherTeams = ["Technical", "Designing", "Marketing", "Contests & Management", "Stats & Treasury", "Social Media"];
 
-  // --- Reusable Universal Member Card Component ---
   const renderMemberCard = (member: Member | undefined, isHead: boolean = false) => {
     if (!member) return null;
     
@@ -113,30 +103,7 @@ export default function GalleryPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-[#ededed] font-sans selection:bg-blue-500/30 pb-20">
-      
-      {/* UNIVERSAL NAVIGATION BAR */}
-      <nav className="border-b border-gray-800/50 backdrop-blur-md sticky top-0 z-50 bg-[#0a0a0a]/80">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center relative">
-          <Link href="/" className="font-bold text-xl tracking-tighter flex items-center gap-2 z-10">
-            <Terminal className="text-blue-500" size={24} />
-            <span>ACPC.</span>
-          </Link>
-          
-          <div className="absolute left-1/2 transform -translate-x-1/2 hidden md:flex gap-8 text-sm text-gray-400">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <Link href="/#timeline" className="hover:text-white transition-colors">Timeline</Link>
-            <Link href="/gallery" className="text-white transition-colors">Crew & Gallery</Link>
-            <Link href="/leetcode" className="hover:text-white transition-colors">POTD</Link>
-            {isAdmin && (
-              <Link href="/admin" className="hover:text-red-400 transition-colors text-red-500">Admin Panel</Link>
-            )}
-          </div>
-
-          <div className="hidden md:flex z-10">
-            <Link href="/recruitment" className="hover:text-blue-400 transition-colors text-blue-500 font-medium">Join Us</Link>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
       <main className="max-w-6xl mx-auto px-6 mt-12">
         <div className="text-center mb-16">
@@ -144,25 +111,20 @@ export default function GalleryPage() {
           <p className="text-gray-400">The minds executing brilliance behind ACPC.</p>
         </div>
 
-        {/* Board of Executives Layout */}
         <div className="mb-20">
           <h2 className="text-2xl font-bold mb-8 border-b border-gray-800 pb-2">Board of Executives</h2>
-          
           <div className="flex flex-col items-center gap-6">
             <div className="flex justify-center w-full">
               {renderMemberCard(president, true)}
             </div>
-
             <div className="flex flex-wrap justify-center gap-4 md:gap-6 w-full">
               {renderMemberCard(vpMale, true)}
               {renderMemberCard(vpFemale, true)}
             </div>
-
             <div className="flex flex-wrap justify-center gap-4 md:gap-6 w-full">
               {renderMemberCard(secretary, true)}
               {renderMemberCard(treasurer, true)}
             </div>
-
             {otherExecutives.length > 0 && (
               <div className="flex flex-wrap justify-center gap-4 md:gap-6 w-full mt-2">
                 {otherExecutives.map(exec => renderMemberCard(exec, true))}
@@ -171,7 +133,6 @@ export default function GalleryPage() {
           </div>
         </div>
 
-        {/* Teams Layout */}
         {otherTeams.map((teamName) => {
           const teamMembers = members.filter((m) => m.team === teamName);
           if (teamMembers.length === 0) return null;
@@ -182,16 +143,12 @@ export default function GalleryPage() {
           return (
             <div key={teamName} className="mb-16">
               <h2 className="text-2xl font-bold mb-8 border-b border-gray-800 pb-2 text-gray-300">{teamName} Team</h2>
-              
               <div className="flex flex-col items-center gap-6">
-                {/* Team Head (Centered) */}
                 {head && (
                   <div className="flex justify-center w-full">
                     {renderMemberCard(head, true)}
                   </div>
                 )}
-                
-                {/* Team Members (Flex Wrap, centers leftover cards on last row automatically) */}
                 {restOfTeam.length > 0 && (
                   <div className="flex flex-wrap justify-center gap-4 md:gap-6 w-full">
                     {restOfTeam.map((member) => renderMemberCard(member))}
