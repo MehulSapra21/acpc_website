@@ -1,5 +1,6 @@
 "use client";
 
+import { supabase } from "@/lib/supabase";
 import { useState, useEffect } from "react";
 import { Terminal, Menu, X } from "lucide-react";
 import Link from "next/link";
@@ -44,16 +45,22 @@ export default function Navbar() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (typeof window !== "undefined" && sessionStorage.getItem("acpc_role") === "admin") {
-      setIsAdmin(true);
-    }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsAdmin(!!session);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAdmin(!!session);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
 
-  const getLinkStyle = (path: string) => 
+  const getLinkStyle = (path: string) =>
     pathname === path ? "text-white font-medium" : "text-gray-400 hover:text-white transition-colors";
 
   const socialLinks = [
@@ -70,7 +77,7 @@ export default function Navbar() {
           <Terminal className="text-blue-500" size={24} />
           <span>ACPC.</span>
         </Link>
-        
+
         <div className="absolute left-1/2 transform -translate-x-1/2 hidden md:flex gap-8 text-sm">
           <Link href="/" className={getLinkStyle("/")}>Home</Link>
           <Link href="/#timeline" className="text-gray-400 hover:text-white transition-colors">Timeline</Link>
@@ -84,10 +91,10 @@ export default function Navbar() {
         <div className="hidden md:flex items-center z-10">
           <div className="flex items-center gap-5 border-r border-gray-700 pr-6 mr-6">
             {socialLinks.map((social) => (
-              <a 
-                key={social.name} 
-                href={social.url} 
-                target="_blank" 
+              <a
+                key={social.name}
+                href={social.url}
+                target="_blank"
                 rel="noopener noreferrer"
                 className={`text-gray-400 transition-colors ${social.hover}`}
                 title={social.name}
@@ -96,12 +103,12 @@ export default function Navbar() {
               </a>
             ))}
           </div>
-          <Link href="/recruitment" className={`transition-colors font-medium ${pathname === '/recruitment' ? 'text-white' : 'text-blue-500 hover:text-blue-400'}`}>
+          <Link href="/recruitment" className={`transition-colors font-medium ${pathname === "/recruitment" ? "text-white" : "text-blue-500 hover:text-blue-400"}`}>
             Join Us
           </Link>
         </div>
 
-        <button 
+        <button
           className="md:hidden z-20 text-gray-300 hover:text-white"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         >
@@ -112,22 +119,22 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div className="md:hidden absolute top-full left-0 w-full bg-[#0a0a0a] border-b border-gray-800 flex flex-col items-center py-6 shadow-2xl">
           <div className="flex flex-col items-center gap-6 w-full">
-            <Link href="/" className={`text-lg ${pathname === '/' ? 'text-white font-medium' : 'text-gray-300'}`}>Home</Link>
+            <Link href="/" className={`text-lg ${pathname === "/" ? "text-white font-medium" : "text-gray-300"}`}>Home</Link>
             <Link href="/#timeline" className="text-lg text-gray-300 hover:text-white">Timeline</Link>
-            <Link href="/gallery" className={`text-lg ${pathname === '/gallery' ? 'text-white font-medium' : 'text-gray-300'}`}>Crew & Gallery</Link>
-            <Link href="/leetcode" className={`text-lg ${pathname === '/leetcode' ? 'text-white font-medium' : 'text-gray-300'}`}>POTD</Link>
-            <Link href="/recruitment" className={`text-lg font-medium ${pathname === '/recruitment' ? 'text-white' : 'text-blue-400'}`}>Join Us</Link>
+            <Link href="/gallery" className={`text-lg ${pathname === "/gallery" ? "text-white font-medium" : "text-gray-300"}`}>Crew & Gallery</Link>
+            <Link href="/leetcode" className={`text-lg ${pathname === "/leetcode" ? "text-white font-medium" : "text-gray-300"}`}>POTD</Link>
+            <Link href="/recruitment" className={`text-lg font-medium ${pathname === "/recruitment" ? "text-white" : "text-blue-400"}`}>Join Us</Link>
             {isAdmin && (
               <Link href="/admin" className="text-lg text-red-500 font-medium">Admin Panel</Link>
             )}
           </div>
-          
+
           <div className="flex items-center justify-center gap-8 mt-8 pt-6 border-t border-gray-800 w-[80%]">
             {socialLinks.map((social) => (
-              <a 
-                key={social.name} 
-                href={social.url} 
-                target="_blank" 
+              <a
+                key={social.name}
+                href={social.url}
+                target="_blank"
                 rel="noopener noreferrer"
                 className={`text-gray-400 transition-colors ${social.hover}`}
               >

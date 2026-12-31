@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { motion } from "framer-motion";
-import { ShieldAlert, Plus, Trash2, Home, Link as LinkIcon, Pencil, X, Crop } from "lucide-react";
+import { ShieldAlert, Plus, Trash2, Home, Link as LinkIcon, Pencil, X, Crop, LogOut, Lock } from "lucide-react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Cropper from "react-easy-crop";
@@ -11,6 +11,12 @@ import AdminPotdManager from "@/components/AdminPotdManager";
 export default function AdminPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  // Login Form State
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
 
   // ==========================================
   // TIMELINE STATE
@@ -34,14 +40,50 @@ export default function AdminPage() {
   const [croppedArea, setCroppedArea] = useState<any>(null);
 
   useEffect(() => {
-    if (sessionStorage.getItem("acpc_role") === "admin") {
-      setIsAdmin(true);
-      fetchEvents();
-      fetchMembers();
-    } else {
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        setIsAdmin(true);
+        await Promise.all([fetchEvents(), fetchMembers()]);
+      }
       setLoading(false);
-    }
+    };
+
+    checkSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAdmin(!!session);
+      if (session) {
+        fetchEvents();
+        fetchMembers();
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    setLoggingIn(true);
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error) {
+      setLoginError("Invalid admin credentials.");
+    } else {
+      setPassword("");
+    }
+    setLoggingIn(false);
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setIsAdmin(false);
+  };
 
   // ==========================================
   // TIMELINE LOGIC
@@ -49,7 +91,6 @@ export default function AdminPage() {
   const fetchEvents = async () => {
     const { data } = await supabase.from("events").select("*").order("event_date", { ascending: false });
     if (data) setEvents(data);
-    setLoading(false);
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -109,7 +150,7 @@ export default function AdminPage() {
   };
 
   const getFormattedImageName = (name: string) => {
-    return name.toLowerCase().replace(/\s+/g, "_");
+    return name.trim().toLowerCase().replace(/\s+/g, "_");
   };
 
   const handleSelectMember = (memberId: string) => {
@@ -117,17 +158,12 @@ export default function AdminPage() {
     if (member) {
       setSelectedMember(member);
       setImageSrc(`/crew/${getFormattedImageName(member.name)}.jpeg`);
-
-      // Restore previous drag state
-      setCrop({
-        x: member.crop_x ?? 0,
-        y: member.crop_y ?? 0,
-      });
+      setCrop({ x: member.crop_x ?? 0, y: member.crop_y ?? 0 });
       setZoom(member.crop_zoom || 1);
     }
   };
 
-  const onCropComplete = useCallback((croppedAreaPercentage: any, croppedAreaPixels: any) => {
+  const onCropComplete = useCallback((croppedAreaPercentage: any) => {
     setCroppedArea(croppedAreaPercentage);
   }, []);
 
@@ -137,10 +173,10 @@ export default function AdminPage() {
     const { error } = await supabase
       .from("members")
       .update({
-        crop_x: crop.x, // Raw X for admin panel memory
-        crop_y: crop.y, // Raw Y for admin panel memory
+        crop_x: crop.x,
+        crop_y: crop.y,
         crop_zoom: zoom,
-        crop_area_x: croppedArea.x, // Exact percentages for gallery math
+        crop_area_x: croppedArea.x,
         crop_area_y: croppedArea.y,
         crop_area_width: croppedArea.width,
         crop_area_height: croppedArea.height,
@@ -149,7 +185,7 @@ export default function AdminPage() {
 
     if (!error) {
       alert("Crop settings saved! Go to the Gallery tab to see the update.");
-      fetchMembers(); // Refresh state so next load has latest data
+      fetchMembers();
     } else {
       alert("Error saving crop settings.");
     }
@@ -158,15 +194,62 @@ export default function AdminPage() {
   // ==========================================
   // RENDER
   // ==========================================
-  if (loading) return <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">Verifying credentials...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">
+        Verifying credentials...
+      </div>
+    );
+  }
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] text-red-500 font-mono flex flex-col items-center justify-center">
-        <ShieldAlert size={64} className="mb-4" />
-        <h1 className="text-3xl font-bold mb-2">ACCESS DENIED</h1>
-        <p className="text-gray-400 mb-6">You must authenticate via the root terminal to access this page.</p>
-        <Link href="/terminal" className="border border-red-500 px-6 py-2 hover:bg-red-500/10 transition-colors">Go to Terminal</Link>
+      <div className="min-h-screen bg-[#0a0a0a] text-[#ededed] flex items-center justify-center px-6">
+        <form
+          onSubmit={handleLogin}
+          className="w-full max-w-md bg-gray-900/50 border border-gray-800 rounded-xl p-8 space-y-6"
+        >
+          <div className="text-center space-y-2">
+            <Lock size={36} className="mx-auto text-red-500" />
+            <h1 className="text-2xl font-bold">ACPC Admin Login</h1>
+            <p className="text-sm text-gray-400">Authorized personnel only.</p>
+          </div>
+
+          <div className="space-y-4">
+            <input
+              required
+              type="email"
+              placeholder="Admin Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-red-500"
+            />
+            <input
+              required
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-red-500"
+            />
+          </div>
+
+          {loginError && <p className="text-sm text-red-400 text-center">{loginError}</p>}
+
+          <button
+            type="submit"
+            disabled={loggingIn}
+            className="w-full bg-red-600 hover:bg-red-700 disabled:bg-red-800 text-white py-2.5 rounded-lg font-medium transition-colors"
+          >
+            {loggingIn ? "Authenticating..." : "Sign In"}
+          </button>
+
+          <div className="text-center">
+            <Link href="/" className="text-xs text-gray-500 hover:text-gray-300">
+              ← Return Home
+            </Link>
+          </div>
+        </form>
       </div>
     );
   }
@@ -177,9 +260,17 @@ export default function AdminPage() {
         <div className="font-bold flex items-center gap-2 text-red-500">
           <ShieldAlert size={20} /> ACPC Command Center
         </div>
-        <Link href="/" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white">
-          <Home size={16} /> Return Home
-        </Link>
+        <div className="flex items-center gap-5">
+          <Link href="/" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white">
+            <Home size={16} /> Return Home
+          </Link>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-1.5 text-sm text-red-400 hover:text-red-300 transition-colors"
+          >
+            <LogOut size={16} /> Sign Out
+          </button>
+        </div>
       </nav>
 
       <main className="max-w-4xl mx-auto px-6 py-12 space-y-24">
