@@ -27,7 +27,7 @@ export default function GalleryPage() {
     fetchMembers();
     const refreshData = () => fetchMembers();
     window.addEventListener("focus", refreshData);
-    
+
     return () => {
       window.removeEventListener("focus", refreshData);
     };
@@ -42,12 +42,18 @@ export default function GalleryPage() {
   };
 
   const getFormattedImageName = (name: string) => {
-    return name.toLowerCase().replace(/\s+/g, '_');
+    return name.trim().toLowerCase().replace(/\s+/g, "_");
   };
 
   if (loading) {
-    return <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">Loading Crew Data...</div>;
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">
+        Loading Crew Data...
+      </div>
+    );
   }
+
+  const gangLeaders = members.filter((m) => m.team === "Gang Leader");
 
   const executives = members.filter((m) => m.team === "Core");
   const president = executives.find((m) => m.role.includes("President") && !m.role.includes("Vice"));
@@ -63,37 +69,46 @@ export default function GalleryPage() {
 
   const renderMemberCard = (member: Member | undefined, isHead: boolean = false) => {
     if (!member) return null;
-    
-    const isHighlighted = isHead || member.team === "Core";
-    
+
+    const isHighlighted = isHead || member.team === "Core" || member.team === "Gang Leader";
+
     return (
-      <div key={member.id} className={`bg-black border ${isHighlighted ? 'border-blue-500/40' : 'border-gray-800'} rounded-xl overflow-hidden text-center hover:border-blue-500/60 transition-colors flex flex-col w-[45%] sm:w-48 md:w-52 lg:w-56`}>
+      <div
+        key={member.id}
+        className={`bg-black border ${
+          isHighlighted ? "border-blue-500/40" : "border-gray-800"
+        } rounded-xl overflow-hidden text-center hover:border-blue-500/60 transition-colors flex flex-col w-[45%] sm:w-48 md:w-52 lg:w-56`}
+      >
         <div className="w-full aspect-square bg-gray-900 relative border-b border-gray-800 overflow-hidden">
           {member.crop_area_width ? (
-            <img 
-              src={`/crew/${getFormattedImageName(member.name)}.jpeg`} 
-              alt={member.name} 
+            <img
+              src={`/crew/${getFormattedImageName(member.name)}.jpeg`}
+              alt={member.name}
               className="absolute max-w-none"
               style={{
                 width: `${(100 / member.crop_area_width) * 100}%`,
                 height: `${(100 / (member.crop_area_height || 100)) * 100}%`,
                 left: `-${((member.crop_area_x || 0) / member.crop_area_width) * 100}%`,
-                top: `-${((member.crop_area_y || 0) / (member.crop_area_height || 100)) * 100}%`
+                top: `-${((member.crop_area_y || 0) / (member.crop_area_height || 100)) * 100}%`,
               }}
-              onError={(e) => { e.currentTarget.style.opacity = '0'; }} 
+              onError={(e) => {
+                e.currentTarget.style.opacity = "0";
+              }}
             />
           ) : (
-            <img 
-              src={`/crew/${getFormattedImageName(member.name)}.jpeg`} 
-              alt={member.name} 
+            <img
+              src={`/crew/${getFormattedImageName(member.name)}.jpeg`}
+              alt={member.name}
               className="w-full h-full absolute inset-0 object-cover"
-              onError={(e) => { e.currentTarget.style.opacity = '0'; }} 
+              onError={(e) => {
+                e.currentTarget.style.opacity = "0";
+              }}
             />
           )}
         </div>
         <div className="p-3">
           <h3 className="font-semibold text-sm">{member.name}</h3>
-          <p className={`text-xs mt-1 ${isHighlighted ? 'text-blue-400' : 'text-gray-500'}`}>
+          <p className={`text-xs mt-1 ${isHighlighted ? "text-blue-400" : "text-gray-500"}`}>
             {member.role.replace("Executive ", "")}
           </p>
         </div>
@@ -111,6 +126,15 @@ export default function GalleryPage() {
           <p className="text-gray-400">The minds executing brilliance behind ACPC.</p>
         </div>
 
+        {gangLeaders.length > 0 && (
+          <div className="mb-20">
+            <h2 className="text-2xl font-bold mb-8 border-b border-gray-800 pb-2">Gang Leader</h2>
+            <div className="flex flex-wrap justify-center gap-4 md:gap-6 w-full">
+              {gangLeaders.map((leader) => renderMemberCard(leader, true))}
+            </div>
+          </div>
+        )}
+
         <div className="mb-20">
           <h2 className="text-2xl font-bold mb-8 border-b border-gray-800 pb-2">Board of Executives</h2>
           <div className="flex flex-col items-center gap-6">
@@ -127,7 +151,7 @@ export default function GalleryPage() {
             </div>
             {otherExecutives.length > 0 && (
               <div className="flex flex-wrap justify-center gap-4 md:gap-6 w-full mt-2">
-                {otherExecutives.map(exec => renderMemberCard(exec, true))}
+                {otherExecutives.map((exec) => renderMemberCard(exec, true))}
               </div>
             )}
           </div>
@@ -136,13 +160,15 @@ export default function GalleryPage() {
         {otherTeams.map((teamName) => {
           const teamMembers = members.filter((m) => m.team === teamName);
           if (teamMembers.length === 0) return null;
-          
-          const head = teamMembers.find(m => m.role.toLowerCase().includes('head'));
-          const restOfTeam = teamMembers.filter(m => m.id !== head?.id);
-          
+
+          const head = teamMembers.find((m) => m.role.toLowerCase().includes("head"));
+          const restOfTeam = teamMembers.filter((m) => m.id !== head?.id);
+
           return (
             <div key={teamName} className="mb-16">
-              <h2 className="text-2xl font-bold mb-8 border-b border-gray-800 pb-2 text-gray-300">{teamName} Team</h2>
+              <h2 className="text-2xl font-bold mb-8 border-b border-gray-800 pb-2 text-gray-300">
+                {teamName} Team
+              </h2>
               <div className="flex flex-col items-center gap-6">
                 {head && (
                   <div className="flex justify-center w-full">
